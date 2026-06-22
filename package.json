@@ -1,0 +1,40 @@
+{
+  "name": "@community-fabs/playfab-gsdk",
+  "version": "0.0.1",
+  "description": "TODO",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "test": "jest --config jest.config.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "/dist"
+  ],
+  "types": "dist/index.d.ts",
+  "homepage": "https://github.com/community-fabs/playfab-node-gsdk",
+  "bugs": {
+    "url": "https://github.com/community-fabs/playfab-node-gsdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/community-fabs/playfab-node-gsdk.git"
+  },
+  "devDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "^4.41.1",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^26.0.0",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.0",
+    "tslib": "^2.8.1",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3"
+  }
+}
