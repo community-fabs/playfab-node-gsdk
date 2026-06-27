@@ -1,26 +1,34 @@
-interface GsdkConfig {
+import { readFileSync } from 'node:fs';
 
+export interface GSDKConfig {
+  heartbeatEndpoint: string;
+  sessionHostId: string;
+  vmId: string;
+  logFolder: string;
+  sharedContentFolder: string;
+  certificateFolder: string;
+  gamePorts: Record<string, number>;
+  gameServerConnectionInfo: {
+    publicIpV4Address: string;
+    gamePortsConfiguration: Record<string, number>;
+  };
+  initialPlayers: string[];
+  metadata: Record<string, string>;
 }
 
-let config: GsdkConfig | undefined;
-
-async function loadConfig(filename = "", forceReload = false) {
-  if (!filename) {
-    filename = process.env.GSDK_CONFIG_FILE || "";
-  }
-  if (!filename) {
-    throw new Error('No config file specified and GSDK_CONFIG_FILE not set.');
-  }
-
-  if (config && !forceReload) {
-    return config;
+/**
+ * Loads the GSDK configuration from the specified file path.
+ */
+export async function loadConfig(): Promise<GSDKConfig> {
+  const configPath = process.env.GSDK_CONFIG_FILE;
+  if (!configPath) {
+    throw new Error('GSDK_CONFIG_FILE environment variable is not set');
   }
 
-  const { default: configData } = await import(filename, {
-    with: { type: "json" }
-  });
-
-  config = configData;
-  
-  return config;
+  try {
+    const data = readFileSync(configPath, 'utf8');
+    return JSON.parse(data);
+  } catch (error) {
+    throw new Error(`Failed to load GSDK configuration from ${configPath}: ${error}`);
+  }
 }
