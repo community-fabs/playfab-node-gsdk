@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import type { MaintenanceSchedule } from "./maintenance";
 import type { ConnectedPlayer, GameServerConnectionInfo, GSDKState, GameOperation } from "./common";
 import { loadConfig, loadConnectionInfo } from "./config";
@@ -13,13 +14,9 @@ export interface GSDKEvents {
   maintenanceV2Scheduled: [MaintenanceSchedule];
 }
 
-type EventName = keyof GSDKEvents;
-type Listener<K extends EventName> = (...args: GSDKEvents[K]) => void | Promise<void>;
-
-class InternalSDK {
+class InternalSDK extends EventEmitter {
   private _state: GSDKState = 'Initializing';
   private _heartbeatInterval: NodeJS.Timeout | null = null;
-  private _listeners = new Map<EventName, Function[]>();
   private _healthy: boolean = true;
   private _configMap = new Map<string, string>();
   private _connectedPlayers: ConnectedPlayer[] = [];
@@ -120,14 +117,14 @@ class InternalSDK {
       const scheduledMaintDate = new Date(response.nextScheduledMaintenanceUtc);
       if (!isNaN(scheduledMaintDate.getTime())) {
         if (!this._cachedScheduleMaintDate || scheduledMaintDate.getTime() !== this._cachedScheduleMaintDate.getTime()) {
-          await this.emit('maintenanceScheduled', { scheduledAt: scheduledMaintDate });
+          this.emit('maintenanceScheduled', { scheduledAt: scheduledMaintDate });
           this._cachedScheduleMaintDate = scheduledMaintDate;
         }
       }
     }
 
     if (response.maintenanceSchedule) {
-      await this.emit('maintenanceV2Scheduled', response.maintenanceSchedule);
+      this.emit('maintenanceV2Scheduled', response.maintenanceSchedule);
     }
 
     switch (response.operation) {
@@ -136,13 +133,13 @@ class InternalSDK {
       case 'Active':
         if (this._state !== 'Active') {
           this._state = 'Active';
-          await this.emit('ready');
+          this.emit('ready');
         }
         break;
       case 'Terminate':
         if (this._state !== 'Terminating') {
           this._state = 'Terminating';
-          await this.emit('shutdown');
+          this.emit('shutdown');
         }
         break;
       default:
@@ -166,35 +163,6 @@ class InternalSDK {
         this.on('ready', handler);
         this.on('shutdown', handler);
       });
-    }
-  }
-
-  public on<K extends EventName>(event: K, listener: Listener<K>): this {
-    const list = (this._listeners.get(event) as Listener<K>[] | undefined) ?? [];
-    list.push(listener);
-    this._listeners.set(event, list);
-    return this;
-  }
-
-  public off<K extends EventName>(event: K, listener: Listener<K>): this {
-    const list = (this._listeners.get(event) as Listener<K>[] | undefined) ?? [];
-    if (!list) return this;
-    this._listeners.set(event, list.filter(l => l !== listener) as Listener<K>[]);
-    return this;
-  }
-
-  public once<K extends EventName>(event: K, listener: Listener<K>): this {
-    const wrapped: Listener<K> = async (...args) => {
-      this.off(event, wrapped);
-      await listener(...args);
-    };
-    return this.on(event, wrapped);
-  }
-
-  private async emit<K extends EventName>(event: K, ...args: GSDKEvents[K]) {
-    const listeners = (this._listeners.get(event) as Listener<K>[] | undefined) ?? [];
-    for (const listener of listeners) {
-      await listener(...args);
     }
   }
 }
