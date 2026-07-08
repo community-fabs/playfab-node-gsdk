@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import type { GameServerConnectionInfo } from "./common";
 
 export interface GSDKConfig {
@@ -25,7 +26,7 @@ export async function loadConfig(): Promise<Map<string, string>> {
 
   let localConfig: GSDKConfig;
   try {
-    const data = readFileSync(fileName, 'utf8');
+    const data = await readFile(fileName, 'utf8');
     localConfig = JSON.parse(data);
   } catch (error) {
     throw new Error(`Failed to load GSDK configuration from ${fileName}: ${error}`);
@@ -72,12 +73,12 @@ export async function loadConfig(): Promise<Map<string, string>> {
   return finalConfig;
 }
 
-export function loadConnectionInfo(fileName: string): GameServerConnectionInfo | undefined {
+export async function loadConnectionInfo(fileName: string): Promise<GameServerConnectionInfo | undefined> {
   if (!fileName || !existsSync(fileName)) {
     return undefined;
   }
   try {
-    const data = readFileSync(fileName, 'utf8');
+    const data = await readFile(fileName, 'utf8');
     const localConfig: GSDKConfig = JSON.parse(data);
     return localConfig.gameServerConnectionInfo;
   } catch (error) {

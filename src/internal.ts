@@ -62,7 +62,7 @@ class InternalSDK {
 
     const configFileName = process.env.GSDK_CONFIG_FILE;
     if (configFileName) {
-      this._connectionInfo = loadConnectionInfo(configFileName);
+      this._connectionInfo = await loadConnectionInfo(configFileName);
     }
 
     const heartbeatEndpoint = this._configMap.get('heartbeatEndpoint');
