@@ -1,16 +1,16 @@
 export interface MaintenanceEvent {
-  EventId: string;
-  EventType: string;
-  ResourceType: string;
-  Resources: string[];
-  EventStatus: string;
-  NotBefore: string;
-  Description: string;
-  EventSource: string;
-  DurationInSeconds: number;
+  eventId?: string;
+  eventType?: string;
+  resourceType?: string;
+  resources?: string[];
+  eventStatus?: string;
+  notBefore?: Date;
+  description?: string;
+  eventSource?: string;
+  durationInSeconds?: number;
 }
 
 export interface MaintenanceSchedule {
-  DocumentIncarnation: string;
-  Events: MaintenanceEvent[];
+  documentIncarnation?: string;
+  events?: MaintenanceEvent[];
 }

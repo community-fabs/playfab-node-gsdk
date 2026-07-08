@@ -1,33 +1,33 @@
 import type { MaintenanceSchedule } from "./maintenance";
-import { DEFAULT_REQUEST_HEADERS, type GSDKState } from "./common";
-import { GSDKConfig } from "./config";
+import {
+  DEFAULT_REQUEST_HEADERS,
+  type ConnectedPlayer,
+  type GameOperation,
+  type GSDKState
+} from "./common";
 
-interface ConnectedPlayer {
-  PlayerId: string;
+export interface SessionConfig {
+  sessionId?: string;
+  sessionCookie?: string;
+  initialPlayers?: string[];
+  metadata?: Record<string, string>;
 }
 
-interface HeartbeatRequest {
-  CurrentGameState: GSDKState;
-  CurrentGameHealth: 'Healthy' | 'Unhealthy';
-  CurrentPlayers: ConnectedPlayer[];
+export interface HeartbeatRequest {
+  currentGameState: GSDKState;
+  currentGameHealth: string;
+  currentPlayers: ConnectedPlayer[];
 }
 
-interface SessionConfig {
-  sessionId: string;
-  sessionCookie: string;
-  initialPlayers: string[];
-  metadata: Map<string, string>;
+export interface HeartbeatResponse {
+  sessionConfig?: SessionConfig;
+  nextScheduledMaintenanceUtc?: string;
+  maintenanceSchedule?: MaintenanceSchedule;
+  operation?: GameOperation;
 }
 
-interface HeartbeatResponse {
-  sessionConfig: SessionConfig;
-  nextScheduledMaintenanceUtc: string;
-  maintenanceSchedule: MaintenanceSchedule;
-  operation: 'Invalid' | 'Continue' | 'Active' | 'Terminate';
-}
-
-export async function submitHeartbeat(sdkConfig: GSDKConfig, requestBody: HeartbeatRequest) {
-  const heartbeatUrl = `http://${sdkConfig.heartbeatEndpoint}/v1/sessionHosts/${sdkConfig.sessionHostId}`;
+export async function submitHeartbeat(baseUrl: string, requestBody: HeartbeatRequest): Promise<HeartbeatResponse> {
+  const heartbeatUrl = `${baseUrl}/heartbeat`;
 
   const response = await fetch(heartbeatUrl, {
     method: 'PATCH',
@@ -40,14 +40,4 @@ export async function submitHeartbeat(sdkConfig: GSDKConfig, requestBody: Heartb
   }
 
   return await response.json() as HeartbeatResponse;
-}
-
-export function getNextState (response: HeartbeatResponse, currentState: GSDKState): GSDKState {
-  if (response.operation === 'Active') {
-    return 'Active';
-  } else if (response.operation === 'Terminate') {
-    return 'Terminating';
-  }
-
-  return currentState;
 }

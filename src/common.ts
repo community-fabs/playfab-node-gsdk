@@ -1,15 +1,38 @@
-export type GSDKState = 'Invalid' |
-  'Initializing' |
-  'StandingBy' |
-  'Active' |
-  'Terminating' |
-  'Terminated' |
-  'Quarentined';
+export type GSDKState = 
+  | 'Invalid'
+  | 'Initializing'
+  | 'StandingBy'
+  | 'Active'
+  | 'Terminating'
+  | 'Terminated'
+  | 'Quarantined';
 
-export const DEFAULT_REQUEST_HEADERS = {
-  'Content-Type': 'application/json',
-  'User-Agent': 'Microsoft PlayFab Game SDK'
+export type GameOperation = 
+  | 'Invalid'
+  | 'Continue'
+  | 'Active'
+  | 'Terminate';
+
+export interface ConnectedPlayer {
+  playerId: string;
 }
 
-export const SDK_FLAVOR = 'Node.js'
-export const SDK_VERSION = '0.0.1'
+export interface GamePort {
+  name: string;
+  serverListeningPort: number;
+  clientConnectionPort: number;
+}
+
+export interface GameServerConnectionInfo {
+  publicIpV4Address?: string;
+  gamePortsConfiguration?: GamePort[];
+}
+
+export const DEFAULT_REQUEST_HEADERS = {
+  'Accept': 'application/json',
+  'Content-Type': 'application/json',
+  'User-Agent': 'Microsoft PlayFab Game SDK'
+};
+
+export const SDK_FLAVOR = 'Node.js';
+export const SDK_VERSION = '0.0.1';
