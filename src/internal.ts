@@ -4,6 +4,7 @@ import type { ConnectedPlayer, GameServerConnectionInfo, GSDKState, GameOperatio
 import { loadConfig, loadConnectionInfo } from "./config";
 import { sendSdkInfo } from "./metrics";
 import { submitHeartbeat, type HeartbeatResponse } from "./heartbeat";
+import { FileSystemLogger } from "./logger";
 
 export interface GSDKEvents {
   shutdown: [];
@@ -17,6 +18,7 @@ export interface GSDKEvents {
 class InternalSDK extends EventEmitter {
   private _state: GSDKState = 'Initializing';
   private _heartbeatInterval: NodeJS.Timeout | null = null;
+  private _logger: FileSystemLogger | null = null;
   private _healthy: boolean = true;
   private _configMap = new Map<string, string>();
   private _connectedPlayers: ConnectedPlayer[] = [];
@@ -57,6 +59,10 @@ class InternalSDK extends EventEmitter {
     this._state = 'Initializing';
     this._configMap = await loadConfig();
 
+    const logFolder = this._configMap.get('logFolder');
+    this._logger = new FileSystemLogger(logFolder);
+    this._logger.start();
+
     const configFileName = process.env.GSDK_CONFIG_FILE;
     if (configFileName) {
       this._connectionInfo = await loadConnectionInfo(configFileName);
@@ -69,16 +75,19 @@ class InternalSDK extends EventEmitter {
       throw new Error("Missing heartbeatEndpoint or serverId in configuration.");
     }
 
+    this._logger.log(`VM Agent Endpoint: ${heartbeatEndpoint}`);
+    this._logger.log(`Instance Id: ${serverId}`);
+
     this._baseUrl = `http://${heartbeatEndpoint}/v1/sessionHosts/${serverId}`;
 
-    await sendSdkInfo(heartbeatEndpoint, serverId).catch(console.error);
+    await sendSdkInfo(heartbeatEndpoint, serverId).catch(this._logger.log);
 
     this.beginHeartbeatLoop();
   }
 
   private beginHeartbeatLoop() {
     this._heartbeatInterval = setInterval(() => {
-      this.sendHeartbeat().catch(console.error);
+      this.sendHeartbeat().catch(this._logger?.log);
     }, 1000);
   }
 
@@ -93,7 +102,7 @@ class InternalSDK extends EventEmitter {
       const response = await submitHeartbeat(this._baseUrl, payload);
       await this.updateStateFromHeartbeat(response);
     } catch (error) {
-      console.error("Error sending heartbeat:", error);
+      this._logger?.log("Error sending heartbeat:", error);
     }
   }
 
@@ -143,6 +152,7 @@ class InternalSDK extends EventEmitter {
         }
         break;
       default:
+        this._logger?.log("Unknown operation received:", response.operation);
         break;
     }
   }
