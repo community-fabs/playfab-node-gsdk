@@ -1,21 +1,21 @@
 import { sdkInstance, type GSDKEvents } from './internal';
 import type { ConnectedPlayer, GameServerConnectionInfo } from './common';
 
-export const PlayFabMultiplayerSDK = {
+export const gsdk = {
   /**
    * Initializes the SDK, kicks off communication threads, heartbeats, etc.
    */
-  start(): Promise<void> {
-    return sdkInstance.start();
+  initialize(): Promise<void> {
+    return sdkInstance.initialize();
   },
 
   /**
    * Called when the game server is ready to accept clients.
-   * If start() hasn't been called by this point, it will be called implicitly.
+   * If initialize() hasn't been called by this point, it will be called implicitly.
    * Resolves when the server becomes Active or Terminates.
    */
-  requestAllocation(): Promise<void> {
-    return sdkInstance.readyForPlayers();
+  start(): Promise<void> {
+    return sdkInstance.start();
   },
 
   /**

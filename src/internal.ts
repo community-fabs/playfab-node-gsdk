@@ -49,7 +49,7 @@ class InternalSDK extends EventEmitter {
     return this._connectionInfo;
   }
 
-  public async start() {
+  public async initialize() {
     if (this._heartbeatInterval !== null) {
       return;
     }
@@ -147,23 +147,26 @@ class InternalSDK extends EventEmitter {
     }
   }
 
-  public async readyForPlayers(): Promise<void> {
-    await this.start();
+  public async start(): Promise<void> {
+    await this.initialize();
 
-    if (this._state !== 'Active') {
-      this._state = 'StandingBy';
-
-      // Pause execution until we either get a 'ready' or 'shutdown' event
-      await new Promise<void>((resolve) => {
-        const handler = () => {
-          resolve();
-          this.off('ready', handler);
-          this.off('shutdown', handler);
-        };
-        this.on('ready', handler);
-        this.on('shutdown', handler);
-      });
+    // If we're already 'Active', we're already running and accepting players, so we can just return.
+    if (this._state === 'Active') {
+      return;
     }
+
+    this._state = 'StandingBy';
+
+    // Pause execution until we either get a 'ready' or 'shutdown' event
+    await new Promise<void>((resolve) => {
+      const handler = () => {
+        resolve();
+        this.off('ready', handler);
+        this.off('shutdown', handler);
+      };
+      this.on('ready', handler);
+      this.on('shutdown', handler);
+    });
   }
 }
 
