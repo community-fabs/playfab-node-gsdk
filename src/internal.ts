@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { MaintenanceSchedule } from "./maintenance";
-import type { ConnectedPlayer, GameServerConnectionInfo, GSDKState, GameOperation } from "./common";
+import type { ConnectedPlayer, GameServerConnectionInfo, GSDKState } from "./common";
 import { loadConfig, loadConnectionInfo } from "./config";
 import { sendSdkInfo } from "./metrics";
 import { submitHeartbeat, type HeartbeatResponse } from "./heartbeat";
@@ -15,7 +15,7 @@ export interface GSDKEvents {
   maintenanceV2Scheduled: [MaintenanceSchedule];
 }
 
-class InternalSDK extends EventEmitter {
+export class InternalSDK extends EventEmitter {
   private _state: GSDKState = 'Initializing';
   private _heartbeatInterval: NodeJS.Timeout | null = null;
   private _logger: HybridLogger | null = null;
