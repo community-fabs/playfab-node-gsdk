@@ -11,7 +11,7 @@ function getFileTime(): bigint {
     return (BigInt(Date.now()) + 11644473600000n) * 10000n;
 }
 
-export class FileSystemLogger {
+export class HybridLogger {
     private _logFolder: string;
     private _logStream: fs.WriteStream | null = null;
 
@@ -19,7 +19,7 @@ export class FileSystemLogger {
         this._logFolder = logFolder || '';
     }
 
-    public log(...args: any[]): void {
+    private fileLog(...args: any[]): void {
         if (!this._logStream) {
             return; // Logging is disabled
         }
@@ -28,6 +28,16 @@ export class FileSystemLogger {
         const timestamp = new Date().toISOString();
         // Mimicking the original behavior, outputting to a file line by line
         this._logStream.write(`${timestamp}\t${message}\n`);
+    }
+
+    public log(...args: any[]): void {
+        this.fileLog(...args);
+        console.log('[GSDK]', ...args);
+    }
+
+    public error(...args: any[]): void {
+        this.fileLog(...args);
+        console.error('[GSDK Error]', ...args);
     }
 
     public start(): void {

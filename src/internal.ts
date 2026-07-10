@@ -4,7 +4,7 @@ import type { ConnectedPlayer, GameServerConnectionInfo, GSDKState, GameOperatio
 import { loadConfig, loadConnectionInfo } from "./config";
 import { sendSdkInfo } from "./metrics";
 import { submitHeartbeat, type HeartbeatResponse } from "./heartbeat";
-import { FileSystemLogger } from "./logger";
+import { HybridLogger } from "./logger";
 
 export interface GSDKEvents {
   shutdown: [];
@@ -18,7 +18,7 @@ export interface GSDKEvents {
 class InternalSDK extends EventEmitter {
   private _state: GSDKState = 'Initializing';
   private _heartbeatInterval: NodeJS.Timeout | null = null;
-  private _logger: FileSystemLogger | null = null;
+  private _logger: HybridLogger | null = null;
   private _healthy: boolean = true;
   private _configMap = new Map<string, string>();
   private _connectedPlayers: ConnectedPlayer[] = [];
@@ -60,7 +60,7 @@ class InternalSDK extends EventEmitter {
     this._configMap = await loadConfig();
 
     const logFolder = this._configMap.get('logFolder');
-    this._logger = new FileSystemLogger(logFolder);
+    this._logger = new HybridLogger(logFolder);
     this._logger.start();
 
     const configFileName = process.env.GSDK_CONFIG_FILE;
@@ -87,7 +87,7 @@ class InternalSDK extends EventEmitter {
 
   private beginHeartbeatLoop() {
     this._heartbeatInterval = setInterval(() => {
-      this.sendHeartbeat().catch(this._logger?.log);
+      this.sendHeartbeat().catch(this._logger?.error);
     }, 1000);
   }
 
@@ -102,7 +102,7 @@ class InternalSDK extends EventEmitter {
       const response = await submitHeartbeat(this._baseUrl, payload);
       await this.updateStateFromHeartbeat(response);
     } catch (error) {
-      this._logger?.log("Error sending heartbeat:", error);
+      this._logger?.error("Error sending heartbeat:", error);
     }
   }
 
@@ -152,7 +152,7 @@ class InternalSDK extends EventEmitter {
         }
         break;
       default:
-        this._logger?.log("Unknown operation received:", response.operation);
+        this._logger?.error("Unknown operation received:", response.operation);
         break;
     }
   }
